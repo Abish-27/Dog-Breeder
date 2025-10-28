@@ -2,16 +2,6 @@ package dogapi;
 
 import java.util.*;
 
-/**
- * This BreedFetcher caches fetch request results to improve performance and
- * lessen the load on the underlying data source. An implementation of BreedFetcher
- * must be provided. The number of calls to the underlying fetcher are recorded.
- *
- * If a call to getSubBreeds produces a BreedNotFoundException, then it is NOT cached
- * in this implementation. The provided tests check for this behaviour.
- *
- * The cache maps the name of a breed to its list of sub breed names.
- */
 public class CachingBreedFetcher implements BreedFetcher {
     private final BreedFetcher delegate;
     private final Map<String, List<String>> cache = new HashMap<>();
@@ -25,7 +15,7 @@ public class CachingBreedFetcher implements BreedFetcher {
     }
 
     @Override
-    public List<String> getSubBreeds(String breed) {
+    public List<String> getSubBreeds(String breed) throws BreedFetcher.BreedNotFoundException {
         String key = normalize(breed);
 
         if (key != null) {
@@ -39,10 +29,10 @@ public class CachingBreedFetcher implements BreedFetcher {
         try {
             List<String> result = delegate.getSubBreeds(breed);
             if (key != null) {
-                cache.put(key, List.copyOf(result)); // store an unmodifiable snapshot
+                cache.put(key, List.copyOf(result));
             }
             return new ArrayList<>(result);
-        } catch (BreedNotFoundException e) {
+        } catch (BreedFetcher.BreedNotFoundException e) {
             throw e;
         }
     }
