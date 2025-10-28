@@ -28,17 +28,13 @@ public class DogApiBreedFetcher implements BreedFetcher {
      * @throws BreedNotFoundException if the breed does not exist (or if the API call fails for any reason)
      */
     @Override
-    public List<String> getSubBreeds(String breed) {
-// TODO Task 1: Complete this method based on its provided documentation
-// and the documentation for the dog.ceo API. You may find it helpful
-// to refer to the examples of using OkHttpClient from the last lab,
-// as well as the code for parsing JSON responses.
-// return statement included so that the starter code can compile and run.
+    public List<String> getSubBreeds(String breed) throws BreedFetcher.BreedNotFoundException {
         // Validate input early
         if (breed == null || breed.isBlank()) {
             throw new BreedFetcher.BreedNotFoundException("(empty)");
         }
 
+        // Build URL: lowercase + URL-encode
         String safe = URLEncoder.encode(breed.trim().toLowerCase(), StandardCharsets.UTF_8);
         String url = "https://dog.ceo/api/breed/" + safe + "/list";
 
@@ -50,12 +46,14 @@ public class DogApiBreedFetcher implements BreedFetcher {
 
         try (Response response = client.newCall(request).execute()) {
             if (!response.isSuccessful() || response.body() == null) {
+                // Any HTTP failure → report as BreedNotFoundException (per interface contract)
                 throw new BreedFetcher.BreedNotFoundException(breed);
             }
 
             String json = response.body().string();
             JSONObject obj = new JSONObject(json);
 
+            // Dog CEO returns { status: "success" | "error", message: [... or string], code?: 404 }
             String status = obj.optString("status", "");
             if (!"success".equalsIgnoreCase(status)) {
                 throw new BreedFetcher.BreedNotFoundException(breed);
